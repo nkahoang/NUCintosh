@@ -1,0 +1,9 @@
+# Only the guide and its references belong here.
+*
+!/.gitignore
+!/README.md
+!/docs/
+!/docs/*.md
+!/docs/SHA256SUMS
+!/docs/images/
+!/docs/images/nucintosh-tahoe.png
