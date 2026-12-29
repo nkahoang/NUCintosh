@@ -51,10 +51,12 @@ After account creation we saw a prolonged spinner following **Update Mac Automat
 
 ## HDMI and PiKVM
 
+**Try the [DDI5 handoff fix](HDMI.md) for this exact model and wiring.** The original driver left the converter expecting compressed video. The patched build cleared the receiver’s DSC setting and recovered automatically after a brief blank screen. The observations below describe the stock driver.
+
 Video worked at POST and in OpenCore. With acceleration, the monitor sometimes lost signal at the transition to macOS. SSH remained available and the graphics log included a DDI5 link loss. PiKVM could report no signal even while macOS listed a 1080p display as online.
 
 - Use one direct HDMI connection. If SSH works, wait until macOS finishes booting before reconnecting HDMI at the NUC. Timing mattered. A physical replug sometimes restored video. It was not reliable.
-- Stripes at the login window disappeared after login on this system. [A related report](https://github.com/b00t0x/WhateverXe/issues/376) involves a different panel. Do not assume identical causes.
+- Green bars at the first login screen persisted even with a stable HDMI signal. The default 4:4:4 HEIC wallpaper reproduced the central green band when rendered offscreen with Metal. The software render was clean. The desktop looked normal after login. See [the matching Tiger Lake report](https://github.com/b00t0x/WhateverXe/issues/376).
 - [The same-model HDMI issue](https://github.com/b00t0x/WhateverXe/issues/367) also describes DisplayPort problems. We did not validate a Mini DisplayPort workaround.
 - Reapplying PiKVM’s EDID with `kvmd-edidconf --clear --apply`, including a separate ten-second clear/reapply trial, did not restore the signal here. Do not rely on it for unattended recovery.
 - Check `system_profiler SPDisplaysDataType`, `ioreg -r -c AppleDisplay -l`, and the kernel messages below. Use Screen Sharing once macOS is up.

@@ -19,6 +19,7 @@ If you have a coding agent just clone this repo, and give it to them so it can h
 | [Installing Tahoe](#install-tahoe) | BIOS, USB creation, installer reboots and Setup Assistant |
 | [Graphics and networking](docs/Drivers.md) | WhateverXe, Wi-Fi, Bluetooth, Ethernet, AirDrop and checks after reboot |
 | [Internal boot and recovery](docs/Recovery.md) | NVMe migration, Windows leftovers, automatic startup, backups and PiKVM |
+| [HDMI recovery](docs/HDMI.md) | Tested DDI5 fix, build instructions and verification at the receiver |
 | [Troubleshooting](#troubleshooting) | Actual failures, thermal history, HDMI signal loss and remaining unknowns |
 
 ## What worked
@@ -28,7 +29,7 @@ If you have a coding agent just clone this repo, and give it to them so it can h
 | CPU and memory | Core i5-1135G7, 4 cores / 8 threads, 2 × 16 GB DDR4-2667 |
 | Storage | Crucial P1 500 GB CT500P1SSD8, PCIe 3.0 ×4, APFS and TRIM. |
 | Boot | Automatic NVMe boot verified with the installer unplugged. Five-second picker. |
-| Graphics | Iris Xe `8086:9A49`, Metal 2 and 3440 × 1440 observed. HDMI can lose signal when macOS takes over. |
+| Graphics | Iris Xe `8086:9A49`, Metal 2 and 3440 × 1440 observed. [HDMI recovered at 1080p60](docs/HDMI.md) with a patched WhateverXe build. |
 | Wi-Fi | Intel AX201-class CNVi `8086:A0F0`, subsystem `8086:0074`. DHCP and SSH verified. |
 | Bluetooth | Intel `8087:0026` on internal USB port 10. Controller powered on. Accessory pairing still needs testing. |
 | Ethernet | Intel I225-V rev 3 `8086:15F3`. AppleIGC negotiated 2.5 Gb/s full duplex. DHCP, ping and SSH worked. Long-term stability unresolved. |
@@ -129,7 +130,7 @@ These are the issues we hit on this NUC. Change one thing per boot and keep a [w
 
 - **OpenCore takes minutes to appear.** Full DEBUG logging took about 146 seconds on our USB drive. After collecting logs, switch back to matching RELEASE binaries, disable SysReport and set `Misc → Debug → Target` to `0`.
 - **The desktop is painfully slow.** Check `system_profiler SPDisplaysDataType` for Metal support. Installing the [matching WhateverXe Graphics package](docs/Drivers.md#graphics-and-trust) and restarting made the desktop responsive. The `kmutil` message about falling back to the release variant was harmless.
-- **The Apple logo disappears and HDMI loses signal.** Check SSH or Screen Sharing before assuming a freeze. Once macOS was reachable, reconnecting HDMI at the NUC sometimes restored video. Login stripes cleared after signing in. PiKVM’s EDID reset failed even with a ten-second gap, despite macOS reporting the display online. [HDMI and PiKVM details](docs/Troubleshooting.md#hdmi-and-pikvm)
+- **The Apple logo disappears and HDMI loses signal.** Give the display time to resynchronize. With the [opt-in DSC fix](docs/HDMI.md), the receiver lost video for about 9.5 seconds and recovered without a cable replug. On stock 0.9.0 it could stay dark even when SSH worked. [Troubleshooting and recovery](docs/Troubleshooting.md#hdmi-and-pikvm)
 
 ### Networking and AirDrop
 

@@ -17,6 +17,8 @@ These are milestones. You can stop at any stage or skip Ethernet. Always retain 
 
 ## Graphics and trust
 
+For a NUC11PAHi5 that boots with acceleration but loses its rear HDMI signal, follow the [HDMI recovery guide](HDMI.md) after completing this section. The stock setup remains the baseline for the steps below.
+
 [WhateverXe 0.9.0](https://github.com/b00t0x/WhateverXe/releases/tag/0.9.0) adapts the Tiger Lake graphics stack. The matching [WhateverXe Graphics 0.4.6](https://github.com/b00t0x/WhateverXe-Graphics) package installs files under `/Library` and rebuilds the auxiliary kernel collection. The EFI kext alone did not deliver acceleration.
 
 > **Security trade-off.** The tested setup uses `csr-active-config` Data `03080000` (0x803). On this NUC the OS reported kext signing and filesystem protections disabled. [AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) leaves AMFI active but extends platform trust to the injected third-party signing hierarchy across the system. The installer is unsigned and unnotarized. Decide whether to accept that risk before proceeding. Keep sensitive accounts and private data off an experimental build.
@@ -129,6 +131,8 @@ Start with working Wi-Fi and Bluetooth. The last profile kept AppleIGC enabled. 
    ```text
    revpatch=sbvmm -allow3d -disablegfxfirmware -wex-no-edp -btleadv
    ```
+
+   If using the [patched HDMI build](HDMI.md), keep `-wex-tgl-clean-dsc` when updating these arguments.
 
 4. Validate, reboot and log in. Leave Bluetooth and Wi-Fi on, even if the default route is Ethernet. Give the driver a minute to start.
 
