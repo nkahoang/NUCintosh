@@ -65,6 +65,73 @@ Video worked at POST and in OpenCore. With acceleration, the monitor sometimes l
 /usr/bin/log show --last boot --style compact --predicate 'process == "kernel" AND eventMessage CONTAINS "[IGFB]"'
 ```
 
+## Display sleep and background media analysis
+
+**For an always-on NUC, we let the display turn off after 10 minutes and kept the computer awake on AC power.** These are separate timers. In an earlier test, automatic system sleep was followed by a fresh boot and a `pmset` failure code of `0x0000001F`. That happened before the [HDMI handoff patch](HDMI.md). Full system resume remains unverified.
+
+### Recognising a graphics hang
+
+On Tahoe 26.7.5 with the patched WhateverXe 0.9.0, the desktop worked after boot. Later, PiKVM lost HDMI and Screen Sharing stopped displaying the desktop. SSH, SMB and Immich still worked. PhotoSync Companion was listening for connections, but its main thread was waiting on a menu bar update. If Screen Sharing still shows a responsive desktop and HDMI went dark **during boot**, start with [HDMI and PiKVM](#hdmi-and-pikvm) instead.
+
+| Local time, 30 December 2026 | What the NUC recorded |
+|---|---|
+| 10:19 | The display turned off. Automatic system sleep was already disabled. |
+| 10:53 | Apple's `mediaanalysisd` started its filesystem video analysis task. |
+| 10:58 | The video decoder logged HEVC renderer errors. A `mediaanalysisd` thread logged Metal shader compilation failures, then timed out waiting for `IntelAccelerator`. |
+| 10:59 | An Iris Xe GPU reset report named `mediaanalysisd`. WindowServer remained stuck. |
+| 12:30 | macOS logged the display turning on, but PiKVM still had no signal. |
+
+The hang began **before the wake attempt**. Background video processing is a plausible trigger. We couldn't identify a particular file or prove which operation stalled the GPU. [WhateverXe lists GPU hangs under some compute and video workloads](https://github.com/b00t0x/WhateverXe/blob/6a928354b034fa6f43eafba795d0293a6d8ea37c/README.md#known-issues-and-limits).
+
+Check from Terminal or SSH while the problem is happening. Compare the boot time before and after a suspected wake. Check `/Library/Logs/DiagnosticReports/` for `.gpuRestart` reports and read the `Application` field if present. Keep raw reports private.
+
+```sh
+sysctl -n kern.boottime
+pmset -g log | grep -E 'Display is turned|Entering Sleep|Wake from|Failure during sleep' | tail -20
+/usr/bin/log show --last 2h --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "timeout waiting for IntelAccelerator" OR eventMessage CONTAINS "GPURestartSignaled")' | tail -20
+```
+
+### Settings tested on this server
+
+Run these commands as the logged-in desktop user. Record the first three results before changing the AC timers. The agent check can return no lines if neither service has an explicit override.
+
+```sh
+pmset -g custom
+mdutil -as
+launchctl print-disabled "gui/$(id -u)" | grep -E 'mediaanalysisd|photoanalysisd'
+sudo pmset -c sleep 0 displaysleep 10
+```
+
+**Optional workaround for a recurring GPU hang.** We disabled Spotlight indexing on all mounted volumes and stopped Apple's media and Photos analysis agents for the current user. This limits Spotlight search and Photos features such as face and scene recognition. Immich continued to index the library independently. Skip this step if you rely on those macOS features.
+
+```sh
+sudo mdutil -a -i off
+for service in com.apple.mediaanalysisd com.apple.photoanalysisd; do
+    launchctl disable "gui/$(id -u)/$service"
+    launchctl bootout "gui/$(id -u)/$service"
+done
+```
+
+The desktop remained frozen until we restarted. We stopped Immich and its VM cleanly, but macOS stalled during shutdown and the watchdog restarted the NUC after about three minutes.
+
+After signing in, repeat the three read-only checks above. Look for `sleep 0`, `displaysleep 10`, indexing disabled and both agents marked `disabled`. If an agent is already unloaded, `bootout` may report that it couldn't find the service.
+
+**Overnight result (30–31 December 2026)**
+
+The NUC stayed up for 18 h 28 min with 34 display-on events and no logged Intel GPU timeouts or reset requests. PhotoSync continued receiving files and all four Immich containers stayed healthy. We changed indexing and both agents together, so the test can't tell us which change mattered. Display-on events alone don't verify HDMI recovery on every wake.
+
+### Undo the workaround
+
+Restore the settings you recorded. The example below matches our original AC timers, with indexing enabled on every mounted volume and both agents enabled. Omit any changes you didn't apply. Sign out and back in to reload the agents.
+
+```sh
+for service in com.apple.mediaanalysisd com.apple.photoanalysisd; do
+    launchctl enable "gui/$(id -u)/$service"
+done
+sudo mdutil -a -i on
+sudo pmset -c sleep 10 displaysleep 10
+```
+
 ## Firmware and cooling
 
 Intel transferred [NUC 7–13 firmware support to ASUS](https://www.intel.com/content/www/us/en/support/articles/000097279/intel-nuc.html). The [NUC11PAHi5 support page](https://www.asus.com/us/supportonly/nuc11pahi5/helpdesk_bios/) lists the PATGL357 family. Verify the board and BIOS family on the actual machine. Other NUC 11 variants may use different images.

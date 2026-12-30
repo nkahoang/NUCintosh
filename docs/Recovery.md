@@ -103,6 +103,8 @@ If an added driver prevents booting, use the rescue USB to start the installed O
 
 ## Headless checks
 
+For a server on AC power, see [display sleep and background media analysis](Troubleshooting.md#display-sleep-and-background-media-analysis). We kept automatic system sleep off. Verify both SSH and the desktop after the display wakes, since SSH continued working during a GPU hang.
+
 Enable [Remote Login](https://support.apple.com/en-au/guide/mac-help/mchlp1066/mac) only for the intended local account on a trusted LAN. Use SSH keys and confirm the host identity. Use Screen Sharing for desktop access. Do not expose those services directly to the public internet.
 
 On this NUC the NVMe booted automatically without an installer and SSH worked before desktop login. FileVault was off. Encrypted startup can require local unlock. Before deploying unattended, check system sleep with `pmset -g custom`, power-loss recovery, SSH from another device after a cold boot, and actual startup without a display. The presence of a PiKVM display is different from booting with HDMI physically disconnected.

@@ -35,10 +35,11 @@ If you have a coding agent just clone this repo, and give it to them so it can h
 | Ethernet | Intel I225-V rev 3 `8086:15F3`. AppleIGC negotiated 2.5 Gb/s full duplex. DHCP, ping and SSH worked. Long-term stability unresolved. |
 | AirDrop | **Working on this NUC** with ForbiddenItlwm 0.8.0-alpha.2 and BTLEAdvFixup 0.9.15. Experimental drivers. [Setup and checks](docs/Drivers.md#airdrop). |
 | Remote access | Wi-Fi SSH reachable before desktop login. Screen Sharing worked. Recommending a tool like PiKVM was useful for firmware access. |
+| Display sleep | [Overnight test](docs/Troubleshooting.md#display-sleep-and-background-media-analysis) on AC power with automatic system sleep disabled. No GPU resets observed in 18 h 28 min across 34 display-on events. |
 | Signing in with iCloud | Works |
 | Downloading from App Store | Works |
 | iMessage | Works |
-| Not established | Reliable unattended operation, sleep/wake, FileVault boot, audio, Thunderbolt (even though USB-C dongle confirmed to work properly), every USB port and Apple services. |
+| Not established | Reliable unattended operation, full system sleep and resume, FileVault boot, audio, Thunderbolt (even though USB-C dongle confirmed to work properly), every USB port and Apple services. |
 
 The machine experienced freezes, kernel panics and thermal warnings. See [what changed and what remains uncertain](docs/Troubleshooting.md) before relying on it as a server.
 
@@ -131,6 +132,7 @@ These are the issues we hit on this NUC. Change one thing per boot and keep a [w
 - **OpenCore takes minutes to appear.** Full DEBUG logging took about 146 seconds on our USB drive. After collecting logs, switch back to matching RELEASE binaries, disable SysReport and set `Misc → Debug → Target` to `0`.
 - **The desktop is painfully slow.** Check `system_profiler SPDisplaysDataType` for Metal support. Installing the [matching WhateverXe Graphics package](docs/Drivers.md#graphics-and-trust) and restarting made the desktop responsive. The `kmutil` message about falling back to the release variant was harmless.
 - **The Apple logo disappears and HDMI loses signal.** Give the display time to resynchronize. With the [opt-in DSC fix](docs/HDMI.md), the receiver lost video for about 9.5 seconds and recovered without a cable replug. On stock 0.9.0 it could stay dark even when SSH worked. [Troubleshooting and recovery](docs/Troubleshooting.md#hdmi-and-pikvm)
+- **HDMI and Screen Sharing both stop working after the desktop has been running.** If SSH and file sharing still work, check for an Intel GPU timeout. On this NUC, a GPU reset report named Apple's `mediaanalysisd`. See [display sleep, diagnosis and the reversible workaround](docs/Troubleshooting.md#display-sleep-and-background-media-analysis).
 
 ### Networking and AirDrop
 
